@@ -1,0 +1,8 @@
+build/
+*.vcd
+*.fst
+objects/
+logs/
+results/
+reports/
+docs/private/
