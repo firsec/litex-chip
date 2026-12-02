@@ -53,16 +53,29 @@ per-platform config:
 - **Exit:** results on the original platform unchanged, and the tool loads and times the
   sky130hd SoC.
 
-## Phase 5: Our tool as an ECO step
+## Phase 5: Our optimizer in the flow
 
-- Insert our optimizer after CTS and global route, before detailed route.
-- Compare with ORFS's `repair_design` / `repair_timing` on the same database: WNS/TNS, power,
+- Our optimizer at every stage: pre-placement (sizing, buffering, resynthesis on the synthesized
+  netlist), post-placement pre-CTS (placement-aware), and post-CTS (setup, hold, power recovery).
+- Compare with ORFS's `repair_design` / `repair_timing` on the same databases: WNS/TNS, power,
   area, displacement, runtime.
 - Golden checks on every result:
   - timing: OpenRCX + OpenSTA after detailed route, all corners;
   - logic: equivalence check of the netlist before and after (e.g. Yosys `eqy`);
   - physical: `check_placement`, DRC, LVS.
-- **Exit:** our results pass every golden check, and are at least as good as `repair_timing`.
+- **Exit:** our results pass every golden check, and beat `repair_timing`.
+
+## Phase 5b: Our own full flow
+
+- **Timer:** our own static timing engine (incremental, multi-corner, permissive license),
+  matched against OpenSTA on every design until the differences are explained.
+- **Placer:** global and detailed placement, timing-driven; legality checked by OpenROAD
+  `check_placement`.
+- **Router:** global and detailed routing; DRC checked with Magic/KLayout, parasitics checked
+  against OpenRCX.
+- The SoC goes RTL → GDSII on our engines (synthesis with Yosys), with the ORFS run as the
+  reference for every stage.
+- **Exit:** a DRC/LVS-clean GDSII from our own flow, at least as good as ORFS.
 
 ## Phase 6: Signoff
 
@@ -77,6 +90,7 @@ per-platform config:
 - First Tiny Tapeout (small tile, low cost): learn the submission and bring-up flow with a
   small design (SERV/FemtoRV-sized core, LED chaser, UART).
 - Then the full SoC on an MPW (e.g. ChipFoundry chipIgnite, sky130).
+- The test chip is implemented with our own tools (Phase 5b); ORFS stays the golden reference.
 - Board: chip, LEDs, OLED connector, Bluetooth module header, SPI flash, clock, power.
 - Bring-up: first life (LED, UART "hello"), max frequency, power, and comparison with the
   flow's predictions.
